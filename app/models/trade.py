@@ -1,6 +1,7 @@
 
 from sqlalchemy import Integer, DateTime, Numeric, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from datetime import date, datetime
 from app.database.base import Base
 
 
@@ -10,7 +11,7 @@ class Trade(Base):
     tradeID: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     tradedQuantity: Mapped[int] = mapped_column(Integer, nullable=False)
     executionPricePerShare: Mapped[float] = mapped_column(Numeric(18, 4), nullable=False)
-    tradeDateTime: Mapped[DateTime] = mapped_column(DateTime, nullable=False)
+    tradeDateTime: Mapped[datetime] = mapped_column(DateTime, nullable=False)
 
     buyOrderNumber: Mapped[int] = mapped_column(
         ForeignKey("orders.orderNumber"), nullable=False

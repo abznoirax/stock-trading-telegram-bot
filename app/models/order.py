@@ -1,6 +1,7 @@
 
 from sqlalchemy import String, DateTime, Numeric, ForeignKey, Integer
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from datetime import date, datetime
 from app.database.base import Base
 
 
@@ -11,7 +12,7 @@ class Order(Base):
     orderType: Mapped[str] = mapped_column(String(20), nullable=False)
     requestedQuantity: Mapped[int] = mapped_column(Integer, nullable=False)
     offeredPricePerShare: Mapped[float] = mapped_column(Numeric(18, 4), nullable=False)
-    orderDateTime: Mapped[DateTime] = mapped_column(DateTime, nullable=False)
+    orderDateTime: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     orderStatus: Mapped[str] = mapped_column(String(30), nullable=False)
 
     investorID: Mapped[int] = mapped_column(
