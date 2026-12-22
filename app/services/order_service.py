@@ -8,7 +8,6 @@ from app.repositories import investor_repository
 from app.repositories import stock_repository
 from app.utils.validators import validate_order
 
-
 def register_order(db: Session, order_data: dict):
     errors = validate_order(order_data)
 
@@ -37,10 +36,21 @@ def register_order(db: Session, order_data: dict):
 
     order_data = {
         **order_data,
-        "orderDateTime": order_data.get("orderDateTime", datetime.now()),
+        "orderDateTime": order_data.get("orderDateTime") or datetime.now(),
     }
 
-    return order_repository.create_order(db, order_data)
+    # Create the order
+    order = order_repository.create_order(db, order_data)
+
+    # Automatically match the newly created order
+    from app.services.matching_engine import match_order
+
+    match_order(db, order.orderNumber)
+
+    # Refresh order status after matching
+    db.refresh(order)
+
+    return order
 
 
 def find_order(db: Session, order_number: int):

@@ -30,7 +30,7 @@ def test_order_service():
                 "lastName": "Investor",
                 "birthDate": None,
                 "nationalID": unique_id,
-                "mobile": "09" + unique_id,
+                "mobile": f"09{unique_id[:9]}",
                 "email": f"test_{unique_id}@example.com",
                 "accountCreationDate": datetime.now(),
                 "accountStatus": "Active",

@@ -3,12 +3,21 @@ from sqlalchemy.orm import Session
 from app.repositories import investor_repository
 from app.utils.validators import validate_investor
 
+from datetime import datetime
 
-def register_investor(db: Session, investor_data: dict):
+
+def register_investor(db, investor_data: dict):
     errors = validate_investor(investor_data)
 
     if errors:
         raise ValueError("; ".join(errors))
+
+    investor_data = {
+        **investor_data,
+        "accountCreationDate": (
+            investor_data.get("accountCreationDate") or datetime.now()
+        ),
+    }
 
     return investor_repository.create_investor(db, investor_data)
 
