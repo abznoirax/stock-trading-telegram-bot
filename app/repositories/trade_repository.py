@@ -63,3 +63,10 @@ def delete_trade(db: Session, trade_id: int):
     except Exception:
         db.rollback()
         raise
+
+
+def add_trade(db, trade_data):
+    trade = Trade(**trade_data)
+    db.add(trade)
+    db.flush()
+    return trade

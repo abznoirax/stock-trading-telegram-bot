@@ -9,85 +9,120 @@ from app.repositories import order_repository
 from app.utils.validators import validate_trade
 
 
-def register_trade(db: Session, trade_data: dict):
+from datetime import datetime
+
+from sqlalchemy import select
+
+from app.models.order import Order
+from app.repositories import trade_repository
+from app.utils.validators import validate_trade
+
+
+def register_trade(db, trade_data: dict):
     errors = validate_trade(trade_data)
 
     if errors:
         raise ValueError("; ".join(errors))
 
-    buy_order = order_repository.get_order(
-        db, trade_data["buyOrderNumber"]
-    )
+    try:
+        buy_order_number = trade_data["buyOrderNumber"]
+        sell_order_number = trade_data["sellOrderNumber"]
 
-    sell_order = order_repository.get_order(
-        db, trade_data["sellOrderNumber"]
-    )
+        if buy_order_number == sell_order_number:
+            raise ValueError("Buy and sell orders must be different.")
 
-    if buy_order is None:
-        raise ValueError("Buy order does not exist.")
+        # Lock both orders in a consistent order to reduce deadlocks.
+        order_numbers = sorted([buy_order_number, sell_order_number])
 
-    if sell_order is None:
-        raise ValueError("Sell order does not exist.")
+        statement = (
+            select(Order)
+            .where(Order.orderNumber.in_(order_numbers))
+            .order_by(Order.orderNumber)
+            .with_for_update()
+        )
 
-    if buy_order.orderType != "Buy":
-        raise ValueError("First order must be a Buy order.")
+        locked_orders = db.scalars(statement).all()
 
-    if sell_order.orderType != "Sell":
-        raise ValueError("Second order must be a Sell order.")
+        if len(locked_orders) != 2:
+            raise ValueError("Buy or sell order does not exist.")
 
-    if buy_order.stockID != sell_order.stockID:
-        raise ValueError("Both orders must belong to the same stock.")
+        orders = {
+            order.orderNumber: order
+            for order in locked_orders
+        }
 
-    allowed_statuses = {"Pending", "Partially Filled"}
+        buy_order = orders[buy_order_number]
+        sell_order = orders[sell_order_number]
 
-    if buy_order.orderStatus not in allowed_statuses:
-        raise ValueError("Buy order is not available for trading.")
+        if buy_order.orderType != "Buy":
+            raise ValueError("First order must be a Buy order.")
 
-    if sell_order.orderStatus not in allowed_statuses:
-        raise ValueError("Sell order is not available for trading.")
+        if sell_order.orderType != "Sell":
+            raise ValueError("Second order must be a Sell order.")
 
-    quantity = trade_data["tradedQuantity"]
+        if buy_order.stockID != sell_order.stockID:
+            raise ValueError("Orders must belong to the same stock.")
 
-    buy_traded = trade_repository.get_traded_quantity(
-        db, buy_order.orderNumber
-    )
+        allowed_statuses = {"Pending", "Partially Filled"}
 
-    sell_traded = trade_repository.get_traded_quantity(
-        db, sell_order.orderNumber
-    )
+        if buy_order.orderStatus not in allowed_statuses:
+            raise ValueError("Buy order is not available.")
 
-    buy_remaining = buy_order.requestedQuantity - buy_traded
-    sell_remaining = sell_order.requestedQuantity - sell_traded
+        if sell_order.orderStatus not in allowed_statuses:
+            raise ValueError("Sell order is not available.")
 
-    if quantity > buy_remaining:
-        raise ValueError("Trade quantity exceeds remaining buy quantity.")
+        # Calculate remaining quantities while orders are locked.
+        buy_traded = trade_repository.get_traded_quantity(
+            db, buy_order_number
+        )
 
-    if quantity > sell_remaining:
-        raise ValueError("Trade quantity exceeds remaining sell quantity.")
+        sell_traded = trade_repository.get_traded_quantity(
+            db, sell_order_number
+        )
 
-    trade_data = {
-        **trade_data,
-        "tradeDateTime": trade_data.get("tradeDateTime", datetime.now()),
-    }
+        buy_remaining = buy_order.requestedQuantity - buy_traded
+        sell_remaining = sell_order.requestedQuantity - sell_traded
 
-    trade = trade_repository.create_trade(db, trade_data)
+        quantity = trade_data["tradedQuantity"]
 
-    # Update order statuses after successful trade creation.
-    for order, traded_before in (
-        (buy_order, buy_traded),
-        (sell_order, sell_traded),
-    ):
-        total_traded = traded_before + quantity
+        if quantity > buy_remaining:
+            raise ValueError("Trade quantity exceeds buy order remaining quantity.")
 
-        if total_traded == order.requestedQuantity:
-            order.orderStatus = "Filled"
-        else:
-            order.orderStatus = "Partially Filled"
+        if quantity > sell_remaining:
+            raise ValueError("Trade quantity exceeds sell order remaining quantity.")
 
-    db.commit()
+        # Create trade without committing.
+        trade = trade_repository.add_trade(db, {
+            "tradedQuantity": quantity,
+            "executionPricePerShare": trade_data["executionPricePerShare"],
+            "tradeDateTime": (
+                trade_data.get("tradeDateTime") or datetime.now()
+            ),
+            "buyOrderNumber": buy_order_number,
+            "sellOrderNumber": sell_order_number,
+        })
 
-    return trade
+        # Update order statuses.
+        buy_remaining -= quantity
+        sell_remaining -= quantity
 
+        buy_order.orderStatus = (
+            "Filled" if buy_remaining == 0 else "Partially Filled"
+        )
+
+        sell_order.orderStatus = (
+            "Filled" if sell_remaining == 0 else "Partially Filled"
+        )
+
+        # Commit trade and both order updates together.
+        db.commit()
+        db.refresh(trade)
+
+        return trade
+
+    except Exception:
+        db.rollback()
+        raise
 
 def find_trade(db: Session, trade_id: int):
     return trade_repository.get_trade(db, trade_id)
