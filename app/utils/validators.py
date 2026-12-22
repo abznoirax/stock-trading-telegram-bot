@@ -90,3 +90,36 @@ def validate_order(data: dict):
     return errors
 
 
+def validate_trade(data: dict):
+    errors = []
+
+    quantity = data.get("tradedQuantity")
+    if (
+        not isinstance(quantity, int)
+        or isinstance(quantity, bool)
+        or quantity <= 0
+    ):
+        errors.append("Traded quantity must be a positive integer.")
+
+    price = data.get("executionPricePerShare")
+    if (
+        not isinstance(price, (int, float))
+        or isinstance(price, bool)
+        or price <= 0
+    ):
+        errors.append("Execution price must be a positive number.")
+
+    buy_order = data.get("buyOrderNumber")
+    sell_order = data.get("sellOrderNumber")
+
+    if not buy_order:
+        errors.append("Buy order number is required.")
+
+    if not sell_order:
+        errors.append("Sell order number is required.")
+
+    if buy_order and sell_order and buy_order == sell_order:
+        errors.append("Buy and sell orders must be different.")
+
+    return errors
+

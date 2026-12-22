@@ -30,3 +30,7 @@ class Trade(Base):
         "Order", back_populates="sell_trades",
         foreign_keys=[sellOrderNumber]
     )
+
+    @property
+    def totalAmount(self):
+        return self.tradedQuantity * self.executionPricePerShare
