@@ -1,4 +1,26 @@
-from app.database.connection import test_connection
+import telebot
+
+from app.config.settings import BOT_TOKEN
+from app.handlers.start_handler import register_start_handlers
+
+
+bot = telebot.TeleBot(BOT_TOKEN)
+
+register_start_handlers(bot)
+
+
+@bot.message_handler(func=lambda message: True)
+def unknown_message(message):
+    bot.send_message(
+        message.chat.id,
+        "Please select an option from the menu."
+    )
+
 
 if __name__ == "__main__":
-    test_connection()
+    print("Telegram Bot is running...")
+
+    bot.infinity_polling(
+        skip_pending=True,
+        timeout=30
+    )
