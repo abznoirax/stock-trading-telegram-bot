@@ -54,3 +54,39 @@ def validate_stock(data: dict):
         errors.append("Invalid trading status.")
 
     return errors
+
+
+
+
+def validate_order(data: dict):
+    errors = []
+
+    if data.get("orderType") not in {"Buy", "Sell"}:
+        errors.append("Order type must be Buy or Sell.")
+
+    quantity = data.get("requestedQuantity")
+    if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
+        errors.append("Requested quantity must be a positive integer.")
+
+    price = data.get("offeredPricePerShare")
+    if (
+        not isinstance(price, (int, float))
+        or isinstance(price, bool)
+        or price <= 0
+    ):
+        errors.append("Offered price must be a positive number.")
+
+    if data.get("orderStatus") not in {
+        "Pending", "Partially Filled", "Filled", "Cancelled"
+    }:
+        errors.append("Invalid order status.")
+
+    if not data.get("investorID"):
+        errors.append("Investor ID is required.")
+
+    if not data.get("stockID"):
+        errors.append("Stock ID is required.")
+
+    return errors
+
+
