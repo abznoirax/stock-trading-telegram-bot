@@ -9,6 +9,12 @@ from app.repositories import stock_repository
 from app.utils.validators import validate_order
 
 def register_order(db: Session, order_data: dict):
+    order_data = {
+        **order_data,
+        "orderStatus": order_data.get("orderStatus") or "Pending",
+        "orderDateTime": order_data.get("orderDateTime") or datetime.now(),
+    }
+
     errors = validate_order(order_data)
 
     if errors:
@@ -34,20 +40,12 @@ def register_order(db: Session, order_data: dict):
     if stock.tradingStatus != "Active":
         raise ValueError("Stock is not available for trading.")
 
-    order_data = {
-        **order_data,
-        "orderDateTime": order_data.get("orderDateTime") or datetime.now(),
-    }
-
-    # Create the order
     order = order_repository.create_order(db, order_data)
 
-    # Automatically match the newly created order
     from app.services.matching_engine import match_order
 
     match_order(db, order.orderNumber)
 
-    # Refresh order status after matching
     db.refresh(order)
 
     return order
