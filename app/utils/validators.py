@@ -1,5 +1,5 @@
 import re
-
+from decimal import Decimal
 
 def validate_investor(data: dict):
     errors = []
@@ -103,7 +103,7 @@ def validate_trade(data: dict):
 
     price = data.get("executionPricePerShare")
     if (
-        not isinstance(price, (int, float))
+        not isinstance(price, (int, float, Decimal))
         or isinstance(price, bool)
         or price <= 0
     ):
