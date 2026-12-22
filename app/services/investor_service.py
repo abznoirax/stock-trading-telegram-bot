@@ -22,6 +22,26 @@ def list_investors(db: Session):
 
 
 def modify_investor(db: Session, investor_id: int, update_data: dict):
+    investor = investor_repository.get_investor(db, investor_id)
+
+    if investor is None:
+        return None
+
+    current_data = {
+        "firstName": investor.firstName,
+        "lastName": investor.lastName,
+        "email": investor.email,
+        "mobile": investor.mobile,
+        "nationalID": investor.nationalID,
+    }
+
+    current_data.update(update_data)
+
+    errors = validate_investor(current_data)
+
+    if errors:
+        raise ValueError("; ".join(errors))
+
     return investor_repository.update_investor(
         db, investor_id, update_data
     )
