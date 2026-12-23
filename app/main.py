@@ -2,11 +2,12 @@ import telebot
 
 from app.config.settings import BOT_TOKEN
 from app.handlers.start_handler import register_start_handlers
-
+from app.handlers.investor_handler import register_investor_handlers
 
 bot = telebot.TeleBot(BOT_TOKEN)
 
 register_start_handlers(bot)
+register_investor_handlers(bot)
 
 
 @bot.message_handler(func=lambda message: True)
