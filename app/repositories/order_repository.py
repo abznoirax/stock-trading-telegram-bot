@@ -5,6 +5,12 @@ from sqlalchemy.orm import Session
 from app.models.order import Order
 
 
+def add_order(db: Session, order_data: dict):
+    order = Order(**order_data)
+    db.add(order)
+    db.flush()  # orderNumber ساخته میشه
+    return order
+
 def create_order(db: Session, order_data: dict):
     order = Order(**order_data)
 

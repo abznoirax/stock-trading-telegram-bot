@@ -16,6 +16,7 @@ def register_start_handlers(bot):
         )
 
     @bot.message_handler(commands=["help"])
+    @bot.message_handler(func=lambda message: message.text == "ℹ️ Help")
     def help_command(message):
         bot.send_message(
             message.chat.id,
@@ -26,5 +27,13 @@ def register_start_handlers(bot):
                 "📋 Orders - Manage orders\n"
                 "💰 Trades - Manage trades"
             ),
+            reply_markup=main_menu()
+        )
+
+    @bot.message_handler(func=lambda message: message.text == "🔙 Main Menu")
+    def back_to_main(message):
+        bot.send_message(
+            message.chat.id,
+            "Main Menu",
             reply_markup=main_menu()
         )

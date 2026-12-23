@@ -3,14 +3,20 @@ from sqlalchemy import select
 
 from app.models.order import Order
 from app.repositories import trade_repository
-from app.services.trade_service import register_trade
-
+from app.services.trade_service import add_trade_without_commit
+from app.models.stock import Stock 
 
 def match_order(db, order_number: int):
     incoming_order = db.get(Order, order_number)
 
     if incoming_order is None:
         raise ValueError("Order does not exist.")
+
+    db.get(
+        Stock,
+        incoming_order.stockID,
+        with_for_update={"key_share": True},
+    )
 
     if incoming_order.orderStatus not in {"Pending", "Partially Filled"}:
         return []
@@ -98,7 +104,7 @@ def match_order(db, order_number: int):
             buy_order = opposite_order
             sell_order = incoming_order
 
-        trade = register_trade(db, {
+        trade = add_trade_without_commit(db, {
             "tradedQuantity": trade_quantity,
             "executionPricePerShare": execution_price,
             "buyOrderNumber": buy_order.orderNumber,

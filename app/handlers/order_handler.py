@@ -1,11 +1,13 @@
+import logging
 from decimal import Decimal, InvalidOperation
-
-from sqlalchemy.exc import IntegrityError
 
 from app.database.session import SessionLocal
 from app.services import order_service
 from app.keyboards.order_keyboard import order_menu
 from app.keyboards.main_keyboard import main_menu
+
+
+logger = logging.getLogger(__name__)
 
 
 def register_order_handlers(bot):
@@ -297,16 +299,17 @@ def register_order_handlers(bot):
                 reply_markup=order_menu()
             )
 
-        except (ValueError, IntegrityError) as error:
+        except ValueError as error:
             bot.send_message(
                 message.chat.id,
                 f"Could not create order.\n{error}",
                 reply_markup=order_menu()
             )
-        except Exception as error:
+        except Exception:
+            logger.exception("Order creation failed")
             bot.send_message(
                 message.chat.id,
-                f"Order processing failed.\n{error}",
+                "Order processing failed. Please try again.",
                 reply_markup=order_menu()
             )
         finally:
@@ -437,16 +440,31 @@ def register_order_handlers(bot):
                 db, order_number, data
             )
 
+            if order is None:
+                bot.send_message(
+                    message.chat.id,
+                    "Order not found.",
+                    reply_markup=order_menu()
+                )
+                return
+
             bot.send_message(
                 message.chat.id,
                 f"Order updated!\n\n{show_order(order)}",
                 reply_markup=order_menu()
             )
 
-        except (ValueError, IntegrityError) as error:
+        except ValueError as error:
             bot.send_message(
                 message.chat.id,
                 f"Update failed.\n{error}",
+                reply_markup=order_menu()
+            )
+        except Exception:
+            logger.exception("Order update failed")
+            bot.send_message(
+                message.chat.id,
+                "Order update failed. Please try again.",
                 reply_markup=order_menu()
             )
         finally:
@@ -504,10 +522,17 @@ def register_order_handlers(bot):
                 reply_markup=order_menu()
             )
 
-        except Exception:
+        except ValueError as error:
             bot.send_message(
                 message.chat.id,
-                "Could not delete order. It may have related trades.",
+                str(error),
+                reply_markup=order_menu()
+            )
+        except Exception:
+            logger.exception("Order deletion failed")
+            bot.send_message(
+                message.chat.id,
+                "Could not delete order.",
                 reply_markup=order_menu()
             )
         finally:
