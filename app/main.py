@@ -4,12 +4,15 @@ from app.config.settings import BOT_TOKEN
 from app.handlers.start_handler import register_start_handlers
 from app.handlers.investor_handler import register_investor_handlers
 from app.handlers.stock_handler import register_stock_handlers
+from app.handlers.order_handler import register_order_handlers
+
 
 bot = telebot.TeleBot(BOT_TOKEN)
 
 register_start_handlers(bot)
 register_investor_handlers(bot)
 register_stock_handlers(bot)
+register_order_handlers(bot)
 
 @bot.message_handler(func=lambda message: True)
 def unknown_message(message):
