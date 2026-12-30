@@ -6,6 +6,9 @@ from app.services import investor_service
 from app.keyboards.investor_keyboard import investor_menu
 from app.keyboards.main_keyboard import main_menu
 
+import logging
+
+logger = logging.getLogger(__name__)
 
 def register_investor_handlers(bot):
 
@@ -185,10 +188,23 @@ def register_investor_handlers(bot):
                 f"Investor created successfully!\n\n{show_investor(investor)}",
                 reply_markup=investor_menu()
             )
-        except (ValueError, IntegrityError) as error:
+        except ValueError as error:
             bot.send_message(
                 message.chat.id,
                 f"Could not create investor.\n{error}",
+                reply_markup=investor_menu()
+            )
+        except IntegrityError:
+            bot.send_message(
+                message.chat.id,
+                "Could not create investor. This email, mobile or national ID already exists, or the data is invalid.",
+                reply_markup=investor_menu()
+            )
+        except Exception:
+            logger.exception("Investor creation failed")
+            bot.send_message(
+                message.chat.id,
+                "Could not create investor. Please try again.",
                 reply_markup=investor_menu()
             )
         finally:
@@ -291,10 +307,23 @@ def register_investor_handlers(bot):
                     reply_markup=investor_menu()
                 )
 
-        except (ValueError, IntegrityError) as error:
+        except ValueError as error:
             bot.send_message(
                 message.chat.id,
-                f"Update failed.\n{error}",
+                f"Could not create investor.\n{error}",
+                reply_markup=investor_menu()
+            )
+        except IntegrityError:
+            bot.send_message(
+                message.chat.id,
+                "Could not create investor. This email, mobile or national ID already exists, or the data is invalid.",
+                reply_markup=investor_menu()
+            )
+        except Exception:
+            logger.exception("Investor creation failed")
+            bot.send_message(
+                message.chat.id,
+                "Could not create investor. Please try again.",
                 reply_markup=investor_menu()
             )
         finally:
@@ -324,10 +353,11 @@ def register_investor_handlers(bot):
                 "Investor deleted." if deleted else "Investor not found.",
                 reply_markup=investor_menu()
             )
-        except Exception as error:
+        except Exception:
+            logger.exception("Investor deletion failed")
             bot.send_message(
                 message.chat.id,
-                f"Could not delete investor. They may have related orders.\n{error}",
+                "Could not delete investor. They may have related orders.",
                 reply_markup=investor_menu()
             )
         finally:

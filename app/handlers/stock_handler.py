@@ -7,6 +7,10 @@ from app.services import stock_service
 from app.keyboards.stock_keyboard import stock_menu
 from app.keyboards.main_keyboard import main_menu
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 def register_stock_handlers(bot):
 
@@ -201,10 +205,23 @@ def register_stock_handlers(bot):
                 reply_markup=stock_menu()
             )
 
-        except (ValueError, IntegrityError) as error:
+        except ValueError as error:
             bot.send_message(
                 message.chat.id,
                 f"Could not create stock.\n{error}",
+                reply_markup=stock_menu()
+            )
+        except IntegrityError:
+            bot.send_message(
+                message.chat.id,
+                "Could not create stock. This ticker already exists or the data is invalid.",
+                reply_markup=stock_menu()
+            )
+        except Exception:
+            logger.exception("Stock creation failed")
+            bot.send_message(
+                message.chat.id,
+                "Could not create stock. Please try again.",
                 reply_markup=stock_menu()
             )
 
@@ -399,10 +416,23 @@ def register_stock_handlers(bot):
                     reply_markup=stock_menu()
                 )
 
-        except (ValueError, IntegrityError) as error:
+        except ValueError as error:
             bot.send_message(
                 message.chat.id,
-                f"Update failed.\n{error}",
+                f"Could not update stock.\n{error}",
+                reply_markup=stock_menu()
+            )
+        except IntegrityError:
+            bot.send_message(
+                message.chat.id,
+                "Could not update stock. This ticker already exists or the data is invalid.",
+                reply_markup=stock_menu()
+            )
+        except Exception:
+            logger.exception("Stock creation failed")
+            bot.send_message(
+                message.chat.id,
+                "Could not update stock. Please try again.",
                 reply_markup=stock_menu()
             )
 
